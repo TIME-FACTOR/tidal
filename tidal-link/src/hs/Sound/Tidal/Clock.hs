@@ -319,6 +319,9 @@ getCycleTime config (ClockRef _ abletonLink) = do
   Link.destroySessionState ss
   pure $! c
 
+getNumPeers :: ClockRef -> IO Int
+getNumPeers (ClockRef _ abletonLink) = Link.getNumPeers abletonLink
+
 resetClock :: ClockRef -> IO ()
 resetClock clock = setClock clock 0
 
