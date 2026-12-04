@@ -173,8 +173,8 @@ tick = do
         | otherwise = preferredNewTick
       -- delta = min frameTimespan (logicalNow - aheadOfNow)
       getDelta = do
-        now <- Link.clock abletonLink
-        return $ fromIntegral $ min frameTimespan (logicalNow - (now + processAhead))
+        now' <- Link.clock abletonLink
+        return $ fromIntegral $ min frameTimespan (logicalNow - (now' + processAhead))
 
   put $ st {ticks = newTick}
 
