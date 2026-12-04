@@ -161,13 +161,13 @@ tick = do
   (ClockMemory config (ClockRef _ abletonLink) _) <- ask
   st <- get
   now <- liftIO $ Link.clock abletonLink
-  let processAhead = round $ (clockProcessAhead config) * 1000000
-      frameTimespan = round $ (clockFrameTimespan config) * 1000000
+  let processAhead = round $ clockProcessAhead config * 1000000
+      frameTimespan = round $ clockFrameTimespan config * 1000000
       preferredNewTick = ticks st + 1
       logicalNow = logicalTime config (start st) preferredNewTick
       aheadOfNow = now + processAhead
       actualTick = (aheadOfNow - start st) `div` frameTimespan
-      drifted = abs (actualTick - preferredNewTick) > (clockSkipTicks config)
+      drifted = abs (actualTick - preferredNewTick) > clockSkipTicks config
       newTick
         | drifted = actualTick
         | otherwise = preferredNewTick
@@ -201,7 +201,7 @@ clockProcess = do
   put (st {nowArc = (startCycle, endCycle)})
   tick
 
-processAction :: ClockAction -> Clock (Bool)
+processAction :: ClockAction -> Clock Bool
 processAction action = case action of
   SetNudge n -> modify (\st -> st {nudged = n}) >> return True
   SetTempo bpm -> do
@@ -220,9 +220,9 @@ processAction action = case action of
       sessionState <- liftIO $ Link.createAndCaptureAppSessionState abletonLink
 
       now <- liftIO $ Link.clock abletonLink
-      let processAhead = round $ (clockProcessAhead config) * 1000000
+      let processAhead = round $ clockProcessAhead config * 1000000
           startAt = now + processAhead
-          beat = (fromRational cyc) * (clockBeatsPerCycle config)
+          beat = fromRational cyc * clockBeatsPerCycle config
       liftIO $ (if force then Link.forceBeatAtTime else Link.requestBeatAtTime) sessionState beat startAt (clockQuantum config)
       liftIO $ Link.commitAndDestroyAppSessionState abletonLink sessionState
 
@@ -240,10 +240,10 @@ arcEnd :: (Time, Time) -> Time
 arcEnd = snd
 
 beatToCycles :: ClockConfig -> Double -> Double
-beatToCycles config beat = beat / (coerce $ clockBeatsPerCycle config)
+beatToCycles config beat = beat / coerce (clockBeatsPerCycle config)
 
 cyclesToBeat :: ClockConfig -> Double -> Double
-cyclesToBeat config cyc = cyc * (coerce $ clockBeatsPerCycle config)
+cyclesToBeat config cyc = cyc * coerce (clockBeatsPerCycle config)
 
 getSessionState :: ClockRef -> IO Link.SessionState
 getSessionState (ClockRef _ abletonLink) = Link.createAndCaptureAppSessionState abletonLink
@@ -258,13 +258,13 @@ getZeroedSessionState config (ClockRef _ abletonLink) = do
   Link.forceBeatAtTime ss 0 (nowLink + processAhead) (clockQuantum config)
   pure ss
   where
-    processAhead = round $ (clockProcessAhead config) * 1000000
+    processAhead = round $ clockProcessAhead config * 1000000
 
 getTempo :: Link.SessionState -> IO Time
 getTempo ss = fmap toRational $ Link.getTempo ss
 
 setTempoCPS :: Time -> Link.Micros -> ClockConfig -> Link.SessionState -> IO ()
-setTempoCPS cps now conf ss = Link.setTempo ss (coerce $ cyclesToBeat conf ((fromRational cps) * 60)) now
+setTempoCPS cps now conf ss = Link.setTempo ss (coerce $ cyclesToBeat conf (fromRational cps * 60)) now
 
 timeAtBeat :: ClockConfig -> Link.SessionState -> Double -> IO Link.Micros
 timeAtBeat config ss beat = Link.timeAtBeat ss (coerce beat) (clockQuantum config)
@@ -272,12 +272,12 @@ timeAtBeat config ss beat = Link.timeAtBeat ss (coerce beat) (clockQuantum confi
 timeToCycles :: ClockConfig -> Link.SessionState -> Link.Micros -> IO Time
 timeToCycles config ss time = do
   beat <- Link.beatAtTime ss time (clockQuantum config)
-  pure $! (toRational beat) / (toRational (clockBeatsPerCycle config))
+  pure $! toRational beat / toRational (clockBeatsPerCycle config)
 
 -- At what time does the cycle occur according to Link?
 cyclesToTime :: ClockConfig -> Link.SessionState -> Time -> IO Link.Micros
 cyclesToTime config ss cyc = do
-  let beat = (fromRational cyc) * (clockBeatsPerCycle config)
+  let beat = fromRational cyc * clockBeatsPerCycle config
   Link.timeAtBeat ss beat (clockQuantum config)
 
 linkToOscTime :: ClockRef -> Link.Micros -> IO O.Time
@@ -287,7 +287,7 @@ linkToOscTime (ClockRef _ abletonLink) lt = do
   pure $ addMicrosToOsc (lt - nowLink) nowOsc
 
 addMicrosToOsc :: Link.Micros -> O.Time -> O.Time
-addMicrosToOsc m t = ((fromIntegral m) / 1000000) + t
+addMicrosToOsc m t = (fromIntegral m / 1000000) + t
 
 -- Time is processed at a fixed rate according to configuration
 -- logicalTime gives the time when a tick starts based on when
@@ -295,7 +295,7 @@ addMicrosToOsc m t = ((fromIntegral m) / 1000000) + t
 logicalTime :: ClockConfig -> Link.Micros -> Int64 -> Link.Micros
 logicalTime config startTime ticks' = startTime + ticks' * frameTimespan
   where
-    frameTimespan = round $ (clockFrameTimespan config) * 1000000
+    frameTimespan = round $ clockFrameTimespan config * 1000000
 
 ---------------------------------------------------------------
 ----------- functions for interacting with the clock ----------
@@ -309,7 +309,7 @@ getBPM (ClockRef _ abletonLink) = do
   pure $! toRational bpm
 
 getCPS :: ClockConfig -> ClockRef -> IO Time
-getCPS config ref = fmap (\bpm -> bpm / (toRational $ clockBeatsPerCycle config) / 60) (getBPM ref)
+getCPS config ref = fmap (\bpm -> bpm / toRational (clockBeatsPerCycle config) / 60) (getBPM ref)
 
 getCycleTime :: ClockConfig -> ClockRef -> IO Time
 getCycleTime config (ClockRef _ abletonLink) = do
@@ -337,7 +337,7 @@ setBPM (ClockRef clock _) t = atomically $ writeTQueue clock $ SetTempo t
 setCPS :: ClockConfig -> ClockRef -> Time -> IO ()
 setCPS config ref cps = setBPM ref bpm
   where
-    bpm = cps * 60 * (toRational $ clockBeatsPerCycle config)
+    bpm = cps * 60 * toRational (clockBeatsPerCycle config)
 
 setNudge :: ClockRef -> Double -> IO ()
 setNudge (ClockRef clock _) n = atomically $ writeTQueue clock $ SetNudge n
