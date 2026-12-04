@@ -1,6 +1,6 @@
 module Sound.Tidal.Clock where
 
-import Control.Concurrent (forkIO)
+import Control.Concurrent (ThreadId, forkIO)
 import Control.Concurrent.STM (TQueue, atomically, check, newTQueue, orElse, readTQueue, readTVar, registerDelay, writeTQueue)
 import Control.Monad (when)
 import Control.Monad.Reader (ReaderT, ask, runReaderT)
@@ -79,15 +79,19 @@ defaultConfig =
 -- | creates a clock according to the config and runs it
 -- | in a seperate thread
 clocked :: ClockConfig -> TickAction -> IO ClockRef
-clocked config ac = runClock config ac (clockCheck $ return 0)
+clocked config ac = fst <$> runClock config ac (clockCheck $ return 0)
+
+-- | like clocked, but hands back the ThreadID of the clock process
+clockedID :: ClockConfig -> TickAction -> IO (ClockRef, ThreadId)
+clockedID config ac = runClock config ac (clockCheck $ return 0)
 
 -- | runs the clock on the initial state and memory as given
 -- | by initClock, hands the ClockRef for interaction from outside
-runClock :: ClockConfig -> TickAction -> Clock () -> IO ClockRef
+runClock :: ClockConfig -> TickAction -> Clock () -> IO (ClockRef, ThreadId)
 runClock config ac clock = do
   (mem, st) <- initClock config ac
-  _ <- forkIO $ evalStateT (runReaderT clock mem) st
-  pure (clockRef mem)
+  tid <- forkIO $ evalStateT (runReaderT clock mem) st
+  pure (clockRef mem, tid)
 
 -- | creates a ableton link instance and an MVar for interacting
 -- | with the clock from outside and computes the initial clock state
