@@ -1,7 +1,7 @@
 cabal-version:       2.0
 
 name:                tidal
-version:             1.10.3
+version:             1.10.4
 synopsis:            Pattern language for improvised music
 description:         Tidal is a domain specific language for live coding patterns.
 homepage:            http://tidalcycles.org/
@@ -10,7 +10,7 @@ license-file:        LICENSE
 author:              Alex McLean
 maintainer:          Alex McLean <alex@slab.org>, Matthew Kaney, Martin Gius
 Stability:           Experimental
-Copyright:           (c) Alex McLean and other contributors, 2025
+Copyright:           (c) Alex McLean and other contributors, 2026
 category:            Sound
 build-type:          Simple
 tested-with:         GHC == 8.6.5, GHC == 8.8.4, GHC == 8.10.7, GHC == 9.0.2, GHC == 9.4.8, GHC == 9.8.2
