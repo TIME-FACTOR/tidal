@@ -1,6 +1,26 @@
 
 # TidalCycles log of changes
 
+## 1.10.4 - Tuck
+
+We have adopted a [humane post-AI policy](https://codeberg.org/uzu/tidal/src/branch/main/POLICY.md#post-ai-humane-policy-for-live-coding-development). TidalCycles is made by people!
+
+* network dependency bump !1266 by @yaxu 
+* nix flake improvements !1264 by @pulu (new maintainer!)
+* Fix timing for resetCycles, stepwise refinements, and other QOL tweaks by @yaxu
+    * Improve timing for `resetCycles`
+    * Add `forceResetCycles`, for immediate changes when link clock is shared !1198 (thanks @pulu)
+    * Add `muteAll`
+    * `early` and `late` aliases for `<~` and `~>`
+    * Add `stepwhile`
+    * Uncomment and standardise some stepwise function names s_taperlist -> `shrinklist`, s_taperlistBy -> `shrinklistBy`, s_taper -> `shrink`, `shrinkBy`, `grow`
+    * Add `euclidish` aka `eish` that allows you to tween between euclidian and 'straight' patterns
+    * Stop `chunk`, `chunkinto` and `off` from forgetting `pace`
+    * Add `fastchunk`
+    * Updates to 'tidal-tap'
+* tidal-link-1.2.3 !1264 by @polymorphicengine 
+* MicroHS compatibility !1217 by @mathr 
+
 ## 1.10.3 - Stranded
 
 ### What's Changed
