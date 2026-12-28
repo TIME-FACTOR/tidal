@@ -94,6 +94,9 @@ foreign import ccall "abl_link.h abl_link_time_at_beat"
 foreign import ccall "abl_link.h abl_link_tempo"
   getTempo :: SessionState -> IO BPM
 
+foreign import ccall "abl_link.h abl_link_num_peers"
+  getNumPeers :: AbletonLink -> IO Int
+
 foreign import ccall "abl_link.h abl_link_set_tempo"
   setTempo :: SessionState -> BPM -> Micros -> IO ()
 
